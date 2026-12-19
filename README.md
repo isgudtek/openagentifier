@@ -128,6 +128,29 @@ POST /api/verify   { url }                          → { ok, checks }
   out/<host>/               generated bundles (gitignored)
 ```
 
+## Standards conformance
+
+Checked against the [Minimum Viable Specification for a Worldwide Agentic Web](https://github.com/cognizant-ai-labs/agentic-web/blob/main/docs/worldwide_agentic_web_mvp_spec.md):
+
+| Requirement | Where |
+| --- | --- |
+| `agent-manifest.json` with networks (`name`, `front_man`, `hocon`) | `agent-manifest.json`, generated drafts |
+| Top-site LLM router metadata (`llm_router`) | manifest + `draftFromProfile` |
+| Resolved Neuro SAN network JSON (agents, instructions, schemas) | `*.network.json` |
+| `links.json` peer-network link map | published + generated |
+| `.well-known/agent-manifest.json` alias | server route + generated bundle |
+| CORS `*` on public artifacts | all server responses; checked by `verify` |
+| Parse & validate before any model call (fail closed) | overlay boot: `validateManifest`, `run`/`callTool`/RPC refuse on failure |
+| Unavailable capabilities reported clearly | execution stream errors + `getState().unavailable_tools` |
+| Consent before third-party contact | `createConsent` modal, origin-scoped session |
+| User-owned writes (approval binds payload + origin) | `createApproval` on every `write` tool |
+| BYOK credential handling | key in origin localStorage, sent only to the selected router |
+| Bounded execution | tool loop ≤ 4 rounds, one schema-repair retry |
+
+```bash
+node server.js verify <base-url>   # 25 HTTP conformance checks
+```
+
 ## Standards
 
 - [Minimum Viable Specification for a Worldwide Agentic Web](https://github.com/cognizant-ai-labs/agentic-web/blob/main/docs/worldwide_agentic_web_mvp_spec.md)

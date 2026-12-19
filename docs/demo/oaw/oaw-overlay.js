@@ -8,7 +8,7 @@
  * Everything is data-driven: edit agent-manifest.json / *.network.json to change behavior.
  */
 import {
-  AgentRuntime, serveRpc, exposeGlobal, OawError, uid,
+  AgentRuntime, serveRpc, exposeGlobal, OawError, uid, validateManifest,
 } from "./shared/oaw-core.js";
 import {
   h, createStream, createApproval, createConsent, createStatusPill, createSettings, createInspector,
@@ -25,6 +25,21 @@ const manifest = await load("agent-manifest.json");
 const netEntry = manifest.networks?.[0];
 if (!netEntry?.hocon) throw new Error("agent-manifest.json has no networks[0].hocon.");
 const network = await load(/^https?:\/\//.test(netEntry.hocon) ? netEntry.hocon : netEntry.hocon.replace(/^\.?\//, ""));
+
+/*
+ * Spec §3.1 (parse and validate): reject malformed manifests/networks BEFORE any model call.
+ * Fail closed: run/callTool/RPC refuse to execute until the artifacts validate; ping/manifest
+ * still answer so peers and humans can inspect what is wrong.
+ */
+const conformance = validateManifest(manifest, network);
+const bootFailures = conformance.filter((c) => !c.ok);
+const bootOk = bootFailures.length === 0;
+const refuse = (what) => {
+  throw new OawError(
+    "INVALID_MANIFEST",
+    `${what} refused: agent-manifest.json/network failed conformance (${bootFailures.map((c) => c.check).join("; ")}).`,
+  );
+};
 
 /* ------------------------------------------------------------ page reads */
 
@@ -194,10 +209,15 @@ const TOOL_KINDS = {
 };
 
 const tools = {};
+const unavailable = [];
 for (const t of manifest.tools || []) {
   const kind = t.handler?.kind;
   const impl = kind && TOOL_KINDS[kind];
-  if (!impl) { console.warn(`[oaw] skipping tool "${t.name}": unknown handler kind "${kind}"`); continue; }
+  if (!impl) {
+    unavailable.push({ name: t.name, kind: kind || "missing", reason: "unknown handler kind" });
+    console.warn(`[oaw] tool "${t.name}" unavailable: unknown handler kind "${kind}"`);
+    continue;
+  }
   tools[t.name] = {
     effect: t.effect || "read",
     rpc: t.rpc_callable !== false,
@@ -365,6 +385,7 @@ launcher.addEventListener("click", () => toggle(true));
 /* ----------------------------------------------------- direct + RPC use */
 
 async function runDirect(prompt) {
+  if (!bootOk) refuse("run");
   runtime.emit({ type: "run_start", prompt });
   try {
     const snapshot = pageSnapshot();
@@ -403,8 +424,8 @@ serveRpc({
     ping: () => ({ site: "overlay", name: manifest.name, ready: true, provider: runtime.describeProvider().label }),
     manifest: () => manifest,
     getState: () => getState(),
-    run: ({ prompt }, ctx) => runDirect(String(prompt || "")),
-    callTool: ({ tool, args }, ctx) => runtime.callTool(String(tool), args || {}, ctx),
+    run: ({ prompt }, ctx) => { if (!bootOk) refuse("run"); return runDirect(String(prompt || "")); },
+    callTool: ({ tool, args }, ctx) => { if (!bootOk) refuse("callTool"); return runtime.callTool(String(tool), args || {}, ctx); },
   },
 });
 
@@ -416,6 +437,8 @@ function getState() {
     title: document.title,
     provider: runtime.describeProvider(),
     tools: Object.keys(tools),
+    unavailable_tools: unavailable,
+    conformance: { ok: bootOk, failed: bootFailures.map((c) => c.check) },
     stats: { ...runtime.stats },
     page: { headings: pageSnapshot().headings.length, links: pageSnapshot().links.length },
   };
@@ -423,18 +446,31 @@ function getState() {
 
 exposeGlobal({
   manifest,
-  run: (prompt) => runDirect(String(prompt || "")),
-  callTool: (name, args) => runtime.callTool(String(name), args || {}, { origin: location.origin }),
+  run: (prompt) => { if (!bootOk) refuse("run"); return runDirect(String(prompt || "")); },
+  callTool: (name, args) => { if (!bootOk) refuse("callTool"); return runtime.callTool(String(name), args || {}, { origin: location.origin }); },
   getState,
-  extra: { snapshot: pageSnapshot, panel: { open: () => toggle(true), close: () => toggle(false) } },
+  extra: {
+    snapshot: pageSnapshot,
+    panel: { open: () => toggle(true), close: () => toggle(false) },
+    conformance: { ok: bootOk, checks: conformance },
+    unavailable_tools: unavailable,
+  },
 });
 
 /* ---------------------------------------------------------------- boot */
 
 await runtime.probeNano();
+if (!bootOk) {
+  for (const f of bootFailures) {
+    runtime.emit({ type: "error", text: `conformance ✗ ${f.check}${f.detail ? ` (${f.detail})` : ""} — agents refuse to run until this is fixed` });
+  }
+}
+for (const u of unavailable) {
+  runtime.emit({ type: "error", text: `tool "${u.name}" unavailable: ${u.reason} "${u.kind}" — declared in the manifest but not implemented by this overlay` });
+}
 runtime.emit({
   type: "note",
-  text: `oaw-overlay ready · network "${network.metadata?.name}" from agent-manifest.json · ${manifest.tools.length} site tools · ${runtime.describeProvider().label}`,
+  text: `oaw-overlay ready · network "${network.metadata?.name}" from agent-manifest.json · ${Object.keys(tools).length}/${(manifest.tools || []).length} site tools · conformance ${conformance.filter((c) => c.ok).length}/${conformance.length} · ${runtime.describeProvider().label}`,
 });
 if (new URLSearchParams(location.search).get("oaw") === "panel") toggle(true);
 document.body?.setAttribute("data-oaw-ready", "true");

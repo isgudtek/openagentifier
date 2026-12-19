@@ -30,7 +30,9 @@
       "headings": 0,
       "jsonld": []
     },
-    "classify_reasons": []
+    "classify_reasons": [
+      "minimal page: 0 links, 0 forms, no strong type signals"
+    ]
   },
   "agents": [
     {
@@ -126,6 +128,10 @@
     "consent": "Origins not listed in trusted_origins are asked for once. Every write tool still pauses for approval on this site."
   },
   "window_api": "window.OpenAgenticWeb",
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
   "llm": {
     "providers": [
       {
