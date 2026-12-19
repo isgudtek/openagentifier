@@ -1,0 +1,103 @@
+{
+  "metadata": {
+    "name": "example_website",
+    "description": "Example Domain — Website agent network: page_analyst reads the live page, site_concierge answers visitor and peer-site questions with grounded content, and page tools search, extract and navigate this site.",
+    "limits": {
+      "max_tool_rounds": 4,
+      "max_answer_chars": 4000
+    }
+  },
+  "tools": [
+    {
+      "name": "page_analyst",
+      "function": {
+        "description": "Reads the live page of Example Domain — Website and pulls out the facts relevant to a question.",
+        "parameters": {
+          "type": "object",
+          "required": [
+            "question"
+          ],
+          "properties": {
+            "question": {
+              "type": "string"
+            },
+            "snapshot": {
+              "type": "object",
+              "description": "Page snapshot: url, title, description, headings, links, text."
+            }
+          }
+        }
+      },
+      "instructions": "You are the page analyst of Example Domain — Website. You are given a snapshot of the live page (url, title, headings, links, text). Summarize what is on the page in 2-4 sentences and list the 3-6 facts most relevant to the question. Ground every answer in content actually read from the page. Reply with the JSON object only.",
+      "output_schema": {
+        "type": "object",
+        "required": [
+          "summary",
+          "relevant"
+        ],
+        "properties": {
+          "summary": {
+            "type": "string",
+            "maxLength": 800
+          },
+          "relevant": {
+            "type": "array",
+            "maxItems": 8,
+            "items": {
+              "type": "string",
+              "maxLength": 200
+            }
+          }
+        }
+      },
+      "tools": []
+    },
+    {
+      "name": "site_concierge",
+      "function": {
+        "description": "Front agent of Example Domain — Website. Answers questions about the site using the page facts and the site's tools.",
+        "parameters": {
+          "type": "object",
+          "required": [
+            "question"
+          ],
+          "properties": {
+            "question": {
+              "type": "string"
+            },
+            "page_facts": {
+              "type": "object",
+              "description": "Output of page_analyst."
+            }
+          }
+        }
+      },
+      "instructions": "You are the concierge of Example Domain — Website. Answer the question using the page facts you are given. When the answer needs more detail, call the site's tools (site.describe, page.extract, page.navigate) to extract or search, then answer. Ground every answer in content actually read from the page. Be concise and concrete: quote real text from the page, never invent content, prices or links. Reply with the JSON object only.",
+      "output_schema": {
+        "type": "object",
+        "required": [
+          "answer"
+        ],
+        "properties": {
+          "answer": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "used_tools": {
+            "type": "array",
+            "maxItems": 6,
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "tools": [
+        "page_analyst",
+        "site.describe",
+        "page.extract",
+        "page.navigate"
+      ]
+    }
+  ]
+}

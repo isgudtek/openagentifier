@@ -1,0 +1,159 @@
+{
+  "name": "Example Domain — Website",
+  "version": "1.0.0",
+  "description": "Website at Example Domain. Transformed into an open agentic site: its agents answer questions about the page, extract content and search the site, with human approval on every write.",
+  "profile": "worldwide-agentic-web-mvp-0.2",
+  "endpoint": "https://isgudtek.github.io/openagentifier/demo/oaw/",
+  "networks": [
+    {
+      "name": "example_website",
+      "description": "Example Domain — Website agent network: page_analyst reads the live page, site_concierge answers visitor and peer-site questions with grounded content, and page tools search, extract and navigate this site.",
+      "front_man": "site_concierge",
+      "hocon": "example_website.network.json"
+    }
+  ],
+  "default_network": "example_website",
+  "capabilities": [
+    "site.website",
+    "site.describe",
+    "page.extract",
+    "page.navigate"
+  ],
+  "catalog": {
+    "site_type": "website",
+    "site_type_label": "Website",
+    "base_path": "/oaw/",
+    "source_url": "https://example.com/",
+    "detected": {
+      "search": false,
+      "forms": 0,
+      "headings": 0,
+      "jsonld": []
+    },
+    "classify_reasons": []
+  },
+  "agents": [
+    {
+      "name": "page_analyst",
+      "role": "Live page snapshot → grounded facts for the question"
+    },
+    {
+      "name": "site_concierge",
+      "role": "Front agent: answers visitor and peer-site questions with page facts + site tools"
+    }
+  ],
+  "tools": [
+    {
+      "name": "site.describe",
+      "effect": "read",
+      "requires_approval": false,
+      "rpc_callable": true,
+      "description": "Describe Example Domain — Website: identity, page outline and what this site offers.",
+      "input_schema": {
+        "type": "object",
+        "properties": {}
+      },
+      "handler": {
+        "kind": "site.describe"
+      }
+    },
+    {
+      "name": "page.extract",
+      "effect": "read",
+      "requires_approval": false,
+      "rpc_callable": true,
+      "description": "Read structured content from the current page with a CSS selector (headings, paragraphs, product info, docs sections).",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "selector": {
+            "type": "string",
+            "description": "CSS selector; defaults to the tool's configured content selector."
+          },
+          "attr": {
+            "type": "string",
+            "description": "Attribute to read instead of text, e.g. href."
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50
+          }
+        }
+      },
+      "handler": {
+        "kind": "page.extract",
+        "defaultSelector": "main, article, #content, .content, body",
+        "limit": 20
+      }
+    },
+    {
+      "name": "page.navigate",
+      "effect": "preview",
+      "requires_approval": false,
+      "rpc_callable": true,
+      "description": "Open another page on this site to read it (same origin only).",
+      "input_schema": {
+        "type": "object",
+        "required": [
+          "path"
+        ],
+        "properties": {
+          "path": {
+            "type": "string",
+            "description": "Same-origin path or absolute URL."
+          }
+        }
+      },
+      "handler": {
+        "kind": "page.navigate"
+      }
+    }
+  ],
+  "rpc": {
+    "transport": "window.postMessage",
+    "request": "OAW_RPC_REQUEST",
+    "response": "OAW_RPC_RESPONSE",
+    "event": "OAW_RPC_EVENT",
+    "methods": [
+      "ping",
+      "manifest",
+      "getState",
+      "run",
+      "callTool"
+    ],
+    "trusted_origins": [],
+    "consent": "Origins not listed in trusted_origins are asked for once. Every write tool still pauses for approval on this site."
+  },
+  "window_api": "window.OpenAgenticWeb",
+  "llm": {
+    "providers": [
+      {
+        "id": "otari",
+        "label": "Mozilla Otari Gateway (BYOK)",
+        "base_url": "https://api.otari.ai/api/v1",
+        "eu_base_url": "https://eu.api.otari.ai/api/v1",
+        "model_format": "provider:model"
+      },
+      {
+        "id": "nano",
+        "label": "Gemini Nano (Chrome Prompt API)",
+        "fallback": "Gemini Nano (Local Sim), labeled simulated"
+      },
+      {
+        "id": "hybrid",
+        "label": "Hybrid Auto: Nano local, Otari cloud fallback"
+      },
+      {
+        "id": "demo",
+        "label": "Demo Mode (deterministic, no key)"
+      }
+    ],
+    "note": "Visitors choose the provider. Keys stay in the visitor's browser on this origin."
+  },
+  "peer_policy": {
+    "mode": "open",
+    "inbound": "postMessage RPC with origin checks",
+    "outbound": "none"
+  }
+}

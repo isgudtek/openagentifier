@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>openagentifier — turn any website into an open agentic site</title>
+  <meta name="description" content="Analyze a website, draft its agent manifest and portable agent network, and download a drop-in open-agentic overlay: runtime panel, BYOK models, cross-site RPC, human-approved writes.">
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <span class="mark" aria-hidden="true">◆</span>
+      <span class="name">openagentifier</span>
+      <span class="badge">MVP 0.2</span>
+      <a class="badge link" href="./agent-manifest.json" target="_blank" rel="noopener">manifest ↗</a>
+    </div>
+    <div class="top-meta">github.io · zero dependencies · this page carries its own agent panel</div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <h1>Turn any website into an<br><em>open agentic site</em></h1>
+      <p class="lead">
+        openagentifier reads a URL, classifies the site, drafts a conforming
+        <strong>agent-manifest.json</strong> and portable <strong>agent network</strong>, and ships a
+        self-contained drop-in overlay — floating agent panel, BYOK models, cross-site
+        <code>postMessage</code> RPC, human approval on every write.
+      </p>
+      <div class="code-row" style="max-width:640px;margin:22px auto 0;">
+        <pre class="code">git clone https://github.com/isgudtek/openagentifier.git
+cd openagentifier &amp;&amp; node server.js
+# → http://127.0.0.1:62270</pre>
+      </div>
+      <div class="hero-cards">
+        <div class="hcard">
+          <h3>1 · Analyze</h3>
+          <p>Live fetch + classification. Deterministic templates, or let a Mozilla Otari model refine the agents from the profile.</p>
+        </div>
+        <div class="hcard">
+          <h3>2 · Review</h3>
+          <p>Edit manifest and network as JSON with live conformance checks against the real validator.</p>
+        </div>
+        <div class="hcard">
+          <h3>3 · Generate</h3>
+          <p>Bundle with runtime, panel UI, <code>.well-known</code> alias, install guide and a ZIP — 38 checks.</p>
+        </div>
+      </div>
+    </section>
+
+    <div class="grid-2" style="margin-top:34px;">
+      <div class="card">
+        <div class="card-head"><h2>Live on this page</h2><span class="type-badge">self-hosted</span></div>
+        <p class="fine">
+          This site is itself an <strong>open agentic site</strong>: it publishes
+          <a href="./agent-manifest.json">agent-manifest.json</a>,
+          <a href="./.well-known/agent-manifest.json">.well-known alias</a>,
+          <a href="./openagentifier.network.json">its network</a> and the same
+          <a href="./oaw-overlay.js">drop-in overlay</a> it generates for others.
+        </p>
+        <p class="fine">
+          An <strong>Agents</strong> launcher sits bottom-right — open it and ask a question.
+          Demo Mode runs with no key; add an Otari key in Model settings for live answers.
+        </p>
+        <ul class="stats">
+          <li>site.describe ✓</li>
+          <li>analyze_site → local server</li>
+          <li>generate_overlay → approval</li>
+          <li>verify_site → local server</li>
+        </ul>
+        <p class="fine">The API-backed tools answer with a clear error on static hosting — run
+        <code>node server.js</code> locally to query them over RPC or the panel.</p>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2>Transformed demo</h2><span class="type-badge">live</span></div>
+        <p class="fine">
+          A static copy of <strong>example.com</strong> carrying an overlay generated from its live
+          profile: <a href="./demo/"><code>./demo/</code></a>. Same bundle you get from the wizard —
+          panel, execution stream, Manifest Inspector, Demo Mode.
+        </p>
+        <p class="fine">Ask it about the page, open <em>Manifest</em> to inspect the conformance
+        checks, or run <em>Model settings</em> to bring a key.</p>
+        <div class="row" style="margin-top:14px;">
+          <a class="btn primary" href="./demo/">Open the demo →</a>
+          <a class="btn ghost" href="https://github.com/isgudtek/openagentifier" target="_blank" rel="noopener">Source</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:16px;">
+      <div class="card-head"><h2>What a transformed site gets</h2></div>
+      <div class="hero-cards" style="margin-top:0;">
+        <div class="hcard">
+          <h3>Runtime</h3>
+          <p><code>window.OpenAgenticWeb</code> · <code>OAW_RPC_*</code> postMessage · consent for unknown origins · approvals for every write.</p>
+        </div>
+        <div class="hcard">
+          <h3>Models</h3>
+          <p>Mozilla Otari BYOK · Gemini Nano on-device · Hybrid Auto · deterministic Demo Mode. Keys stay in the visitor's browser.</p>
+        </div>
+        <div class="hcard">
+          <h3>Tool kinds</h3>
+          <p><code>site.describe</code> · <code>page.extract</code> · <code>page.search</code> · <code>page.navigate</code> · <code>form.fill</code> · <code>form.submit</code> · <code>endpoint</code></p>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="foot">
+    <p>
+      Follows the <a href="https://github.com/cognizant-ai-labs/agentic-web/blob/main/docs/worldwide_agentic_web_mvp_spec.md" target="_blank" rel="noopener">Minimum Viable Specification for a Worldwide Agentic Web</a>
+      and the Neuro SAN agent-network data model ·
+      <a href="https://github.com/isgudtek/openagentifier" target="_blank" rel="noopener">github.com/isgudtek/openagentifier</a>
+    </p>
+  </footer>
+
+  <script type="module" src="./oaw-overlay.js"></script>
+</body>
+</html>
