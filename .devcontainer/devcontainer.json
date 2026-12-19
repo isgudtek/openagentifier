@@ -1,0 +1,17 @@
+{
+  "name": "openagentifier",
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:1-22-bookworm",
+  "forwardPorts": [62270],
+  "portsAttributes": {
+    "62270": {
+      "label": "openagentifier wizard",
+      "onAutoForward": "notify"
+    }
+  },
+  "postStartCommand": "nohup node server.js > /tmp/openagentifier.log 2>&1 &",
+  "customizations": {
+    "vscode": {
+      "extensions": ["dbaeumer.vscode-eslint"]
+    }
+  }
+}
