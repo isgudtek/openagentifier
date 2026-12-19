@@ -1,0 +1,8 @@
+(0:00) This is openagentifier. It turns any website into an open agentic site.
+(0:07) One command starts the local wizard. Zero dependencies, no backend.
+(0:16) I paste a URL. The server fetches the page, parses its headings, links and forms, classifies the site, and drafts an agent manifest and a portable agent network — deterministically, no key needed.
+(0:30) In review, I edit the manifest as JSON. Every change runs the real validator — sixteen conformance checks, all green. With an Otari key, a model rewrites the agents and tools from the live profile.
+(0:44) Generate builds the bundle: the manifest, the network, the shared runtime, the drop-in overlay and an install guide — thirty-eight checks, one ZIP, one script tag.
+(0:57) This is the result: a normal site carrying the overlay. I ask it a question. The execution stream shows page analyst handing off to site concierge, with telemetry and a grounded answer. Demo Mode needs no key.
+(1:10) The Manifest Inspector validates the published files live — sixteen of sixteen.
+(1:21) openagentifier, on GitHub and live on GitHub Pages. An open agentic site, generated.

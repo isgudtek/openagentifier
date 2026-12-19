@@ -1,7 +1,5 @@
 # openagentifier
 
-[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/isgudtek/openagentifier)
-
 **Turn any website into an open agentic site.**
 
 A zero-dependency local web app that fetches a URL, classifies the site, drafts a conforming
@@ -20,19 +18,6 @@ API routes need the local server; static hosting runs the panel and `site.descri
 ```bash
 node server.js        # → http://127.0.0.1:62270
 ```
-
-### Live full app on GitHub (Codespaces)
-
-GitHub Pages hosts the static site (landing, demo, manifest) but not the wizard's API
-routes. To run the **full app live from this repo**:
-
-1. Click the **Open in GitHub Codespaces** badge above (or: *Code → Codespaces → Create codespace*).
-2. The container starts `node server.js` automatically (`postStartCommand`).
-3. In the **Ports** tab, open forwarded port **62270** → the wizard runs at
-   `https://<codespace>-62270.app.github.dev`.
-
-Make the port public (*Port visibility → Public*) to share the URL. It lives as long as
-the codespace does — stop it from the Codespaces dashboard when done.
 
 Open http://127.0.0.1:62270 and follow **Analyze → Review → Generate**:
 
