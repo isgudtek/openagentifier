@@ -250,7 +250,9 @@ export function createSettings({ runtime, onSaved }) {
     h("p", { class: "oaw-muted small", text: "Needs desktop Chrome with built-in AI (about 22 GB free disk, a GPU with more than 4 GB VRAM or 16 GB RAM). Check chrome://on-device-internals. When it is unavailable, Nano mode runs the labeled \"Gemini Nano (Local Sim)\" profile: scripted answers with simulated latency, marked \"simulated\" in every trace." }));
   const demoPanel = h("fieldset", { class: "oaw-panel" }, h("legend", { text: "Demo Mode" }), h("p", { class: "oaw-muted small", text: "Every agent uses its deterministic implementation. Approvals, cross-site RPC, the 3D preview and the boards behave exactly as with a real model." }));
   dlg.replaceChildren(h("form", { class: "oaw-modal-body" },
-    h("h2", { text: "Model settings" }),
+    h("div", { class: "oaw-head" },
+      h("h2", { text: "Model settings" }),
+      h("button", { class: "oaw-btn ghost small oaw-x", type: "button", text: "×", "aria-label": "Close settings", title: "Close", onclick: () => dlg.close() })),
     h("p", { class: "oaw-muted", text: `${runtime.manifest?.name || ""}: you choose who runs the agents. The site host pays for nothing.` }),
     h("div", { class: "oaw-opts", role: "radiogroup", "aria-label": "Inference provider" }, ...radios),
     otariPanel, nanoPanel, demoPanel, msg,
@@ -406,7 +408,7 @@ export function createInspector({ getEntries }) {
   document.body.append(drawer);
   const tabs = h("div", { class: "oaw-tabs", role: "tablist" });
   const body = h("div", { class: "oaw-drawer-body" });
-  drawer.append(h("div", { class: "oaw-drawer-head" }, h("h2", { text: "Manifest Inspector" }), h("button", { class: "oaw-btn ghost small", type: "button", text: "Close", onclick: () => { drawer.hidden = true; } })), tabs, body);
+  drawer.append(h("div", { class: "oaw-drawer-head" }, h("h2", { text: "Manifest Inspector" }), h("button", { class: "oaw-btn ghost small oaw-x", type: "button", text: "×", "aria-label": "Close inspector", title: "Close", onclick: () => { drawer.hidden = true; } })), tabs, body);
   let current = 0;
   const draw = () => {
     const entries = getEntries();

@@ -12,7 +12,7 @@
 import { buildLlmRequest, normalizeLlmDraft, defaultBasePath, draftFromProfile } from "./lib/analyze.mjs";
 import { ingestClient } from "./lib/ingest.mjs";
 import { buildBundle } from "./lib/generate.mjs";
-import { validateManifest, OTARI_MODELS, cleanApiKey } from "./shared/oaw-core.js";
+import { validateManifest, OTARI_MODELS, cleanApiKey, nanoAvailability, NanoProvider } from "./shared/oaw-core.js";
 
 const $ = (s) => document.querySelector(s);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -217,18 +217,18 @@ function drawToolStrip(m) {
 /* ------------------------------------------------------------ step 1 */
 
 const EXAMPLES = [
-  "https://example.com",
-  "https://www.wikipedia.org",
-  "https://isgudtek.github.io/open-agentic-diorama-market/diorama-studio/",
-  "http://localhost:62261/",
+  { url: "https://example.com", label: "our example" },
+  { url: "https://archive95.net/view-einblicke/http://www.microsoft.com/", label: "Microsoft site 1995" },
+  { url: "https://archive95.net/view-einblicke/http://www.yahoo.com/", label: "Yahoo 1995" },
 ];
 
 for (const ex of EXAMPLES) {
   const b = document.createElement("button");
   b.className = "chip";
   b.type = "button";
-  b.textContent = ex.replace(/^https?:\/\//, "");
-  b.addEventListener("click", () => { $("#url").value = ex; analyze(); });
+  b.textContent = ex.label;
+  b.title = ex.url;
+  b.addEventListener("click", () => { $("#url").value = ex.url; analyze(); });
   $("#examples").append(b);
 }
 
@@ -239,7 +239,9 @@ $("#logClear").addEventListener("click", () => { $("#log").replaceChildren(); sh
 async function analyze() {
   const url = $("#url").value.trim();
   if (!url) { showErr("#logErr", "Enter a URL first."); $("#logCard").hidden = false; return; }
-  $("#analyzeBtn").disabled = true;
+  const btn = $("#analyzeBtn");
+  btn.disabled = true;
+  btn.classList.add("loading");
   $("#log").replaceChildren();
   showErr("#logErr", "");
   showErr("#step2Err", "");
@@ -268,8 +270,12 @@ async function analyze() {
     const kinds = [...new Set((data.manifest.tools || []).map((t) => t.handler?.kind))].join(", ");
     logLine(`drafted ${data.manifest.tools.length} tools (${kinds}) · ${data.manifest.agents.length} agents · network "${data.network.metadata.name}"`, "ok");
 
-    if ($("#useLlm").checked && $("#otariKey").value.trim()) {
-      await refineWithLlm();
+    if (llm.use) {
+      if (llm.provider === "otari" && !llm.key) {
+        logLine("auto-refine needs an Otari key — add one, switch to Gemini Nano, or uncheck; using the deterministic draft", "mut");
+      } else {
+        await refineDraft();
+      }
     } else {
       logLine("deterministic draft ready — enable LLM refinement for model-written agents", "mut");
     }
@@ -280,52 +286,96 @@ async function analyze() {
     logLine(e.message, "bad");
   } finally {
     $("#analyzeBtn").disabled = false;
+    $("#analyzeBtn").classList.remove("loading");
   }
 }
 
 /* ------------------------------------------------------ LLM refinement */
 
-function loadKeyStore() {
+/* One LLM config shared by step 1 (auto-refine) and step 2 (✨ Enhance with AI). */
+const llm = { use: false, provider: "otari", key: "", model: OTARI_MODELS[0] };
+
+function loadLlm() {
   try {
     const s = JSON.parse(localStorage.getItem(KEY_STORE) || "{}");
-    if (s.key) $("#otariKey").value = s.key;
-    if (s.model) $("#otariModel").value = s.model;
-    if (s.useLlm != null) $("#useLlm").checked = !!s.useLlm;
+    if (typeof s.use === "boolean") llm.use = s.use;
+    else if (s.useLlm != null) llm.use = !!s.useLlm; // legacy shape
+    if (s.provider === "nano" || s.provider === "otari") llm.provider = s.provider;
+    if (s.key) llm.key = s.key;
+    if (s.model) llm.model = s.model;
   } catch { /* fresh start */ }
+  if (!OTARI_MODELS.includes(llm.model)) llm.model = OTARI_MODELS[0];
 }
 
-function saveKeyStore() {
-  localStorage.setItem(KEY_STORE, JSON.stringify({
-    key: $("#otariKey").value.trim(),
-    model: $("#otariModel").value,
-    useLlm: $("#useLlm").checked,
-  }));
+function saveLlm() {
+  localStorage.setItem(KEY_STORE, JSON.stringify(llm));
 }
 
-for (const m of OTARI_MODELS) {
-  const o = document.createElement("option");
-  o.value = m;
-  o.textContent = m;
-  $("#otariModel").append(o);
+let nanoProbe = null;
+async function probeNanoStatus() {
+  const els = [$("#nanoStatus"), $("#fNanoStatus")].filter(Boolean);
+  for (const el of els) { el.hidden = false; el.textContent = "checking on-device model…"; el.style.color = ""; }
+  if (!nanoProbe) nanoProbe = nanoAvailability();
+  const a = await nanoProbe;
+  let text, color;
+  if (a.status === "available") { text = "✓ available on this device"; color = "#34d399"; }
+  else if (a.status === "downloadable") { text = "will download on first use"; color = "#fbbf24"; }
+  else if (a.status === "downloading") { text = "downloading…"; color = "#fbbf24"; }
+  else { text = `unavailable — ${a.reason || "needs desktop Chrome with built-in AI"}`; color = "#ff6b81"; }
+  for (const el of els) { el.textContent = text; el.style.color = color; }
 }
-loadKeyStore();
 
-for (const id of ["#otariKey", "#otariModel", "#useLlm"]) {
-  $(id).addEventListener("change", () => {
-    saveKeyStore();
-    $("#enhanceBtn").hidden = !$("#useLlm").checked;
-    $("#keyStatus").textContent = $("#useLlm").checked
-      ? ($("#otariKey").value.trim() ? "Key saved in this browser · will be sent only to api.otari.ai." : "No key yet — the draft stays deterministic.")
-      : "";
-  });
+function syncLlm() {
+  saveLlm();
+  for (const el of document.querySelectorAll("[data-llm-use]")) el.checked = llm.use;
+  for (const el of document.querySelectorAll("[data-llm-provider]")) el.value = llm.provider;
+  for (const el of document.querySelectorAll("[data-llm-key]")) { if (el !== document.activeElement) el.value = llm.key; }
+  for (const el of document.querySelectorAll("[data-llm-model]")) el.value = llm.model;
+  const otari = llm.provider === "otari";
+  for (const el of document.querySelectorAll('[data-llm="otari"]')) el.hidden = !otari;
+  for (const el of document.querySelectorAll('[data-llm="nano"]')) el.hidden = otari;
+  const ks = $("#keyStatus");
+  if (ks) {
+    ks.textContent = llm.provider === "nano"
+      ? "Gemini Nano runs entirely on this device — no key, nothing leaves the browser."
+      : llm.key
+        ? "Key saved in this browser · sent only to api.otari.ai."
+        : "No key yet — add one, or switch to Gemini Nano (local).";
+  }
+  if (llm.provider === "nano") probeNanoStatus();
 }
-$("#enhanceBtn").hidden = !$("#useLlm").checked;
+
+function bindLlm() {
+  const on = (sel, ev, fn) => {
+    for (const el of document.querySelectorAll(sel)) {
+      el.addEventListener(ev, () => { fn(el); syncLlm(); });
+    }
+  };
+  on("[data-llm-use]", "change", (el) => { llm.use = el.checked; });
+  on("[data-llm-provider]", "change", (el) => { llm.provider = el.value === "nano" ? "nano" : "otari"; nanoProbe = null; });
+  on("[data-llm-key]", "input", (el) => { llm.key = el.value.trim(); });
+  on("[data-llm-model]", "change", (el) => { llm.model = el.value; });
+}
+
+for (const sel of ["#otariModel", "#fOtariModel"]) {
+  const box = $(sel);
+  if (!box) continue;
+  for (const m of OTARI_MODELS) {
+    const o = document.createElement("option");
+    o.value = m;
+    o.textContent = m;
+    box.append(o);
+  }
+}
+loadLlm();
+bindLlm();
+syncLlm();
 
 async function refineWithLlm() {
-  const key = $("#otariKey").value.trim();
-  if (!key) throw new Error("LLM refinement is on but no Otari API key is set.");
-  saveKeyStore();
-  const model = $("#otariModel").value;
+  const key = llm.key;
+  if (!key) throw new Error("No Otari API key — add one, or switch the provider to Gemini Nano (local).");
+  saveLlm();
+  const model = llm.model;
   logLine(`refining with Mozilla Otari · ${model}…`, "mut");
   const req = buildLlmRequest(state.profile, { manifest: state.manifest, network: state.network, classification: state.classification }, { endpoint: state.endpoint, model });
   let res;
@@ -362,12 +412,43 @@ async function refineWithLlm() {
   logLine(`LLM draft normalized · ${checks.filter((c) => c.ok).length}/${checks.length} checks · ${j.usage?.total_tokens || "?"} tokens`, "ok");
 }
 
+async function refineWithNano() {
+  logLine("refining with Gemini Nano (on-device)…", "mut");
+  const req = buildLlmRequest(
+    state.profile,
+    { manifest: state.manifest, network: state.network, classification: state.classification },
+    { endpoint: state.endpoint },
+  );
+  const system = req.body.messages[0].content;
+  const prompt = JSON.stringify({
+    profile: state.profile,
+    draft: { manifest: state.manifest, network: state.network },
+    endpoint: state.endpoint,
+  });
+  const nano = new NanoProvider({
+    onEvent: (e) => { if (e.type === "note") logLine(e.text, "mut"); },
+  });
+  const r = await nano.generate({ agent: "refine", system, prompt, schema: null });
+  const refined = normalizeLlmDraft(r.json, { manifest: state.manifest, network: state.network });
+  state.manifest = refined.manifest;
+  state.network = refined.network;
+  const checks = validateManifest(state.manifest, state.network);
+  logLine(
+    `LLM draft normalized · ${checks.filter((c) => c.ok).length}/${checks.length} checks · ${r.telemetry.ms}ms · ${r.telemetry.tokens_in} tok (nano-local)`,
+    "ok",
+  );
+}
+
+async function refineDraft() {
+  return llm.provider === "nano" ? refineWithNano() : refineWithLlm();
+}
+
 $("#enhanceBtn").addEventListener("click", async () => {
   $("#enhanceBtn").disabled = true;
   showErr("#step2Err", "");
   try {
     applyFormToManifest();
-    await refineWithLlm();
+    await refineDraft();
     applyManifestToForm();
     loadEditor();
   } catch (e) {

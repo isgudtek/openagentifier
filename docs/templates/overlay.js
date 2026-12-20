@@ -330,6 +330,26 @@ const approve = createApproval();
 const consent = createConsent();
 const stream = createStream(h("div", { class: "oawx-stream" }), { title: "Agent Network Execution Stream" });
 
+/*
+ * Non-verbose ("Simple") mode — for end users: hide the execution stream and show only
+ * the answer. Approvals and consent stay visible (they are modals), errors surface in
+ * the answer card, and the full stream is one click away. Persisted per origin.
+ */
+const SIMPLE_KEY = "oaw-overlay:simple";
+let simple = false;
+try { simple = localStorage.getItem(SIMPLE_KEY) === "1"; } catch { /* private mode */ }
+const setAnswer = (text, kind = "ok") => {
+  answerEl.textContent = String(text ?? "");
+  answerEl.dataset.kind = kind;
+  answerEl.hidden = false;
+};
+function applyMode() {
+  root.classList.toggle("simple", simple);
+  modeBtn.textContent = simple ? "Simple ✓" : "Simple";
+  modeBtn.setAttribute("aria-pressed", String(simple));
+  if (!simple) answerEl.hidden = true;
+}
+
 const runtime = new AgentRuntime({
   site: "overlay",
   manifest,
@@ -339,7 +359,10 @@ const runtime = new AgentRuntime({
   settingsKey: `oaw-overlay:${manifest.catalog?.site_type || "site"}:${location.host}`,
   approve,
 });
-runtime.on((ev) => stream.add(ev));
+runtime.on((ev) => {
+  stream.add(ev);
+  if (simple && ev.type === "error") setAnswer(ev.text, "bad");
+});
 
 const pill = h("span", { class: "oawx-pill-host" });
 const panelHead = h("div", { class: "oawx-head" },
@@ -355,12 +378,34 @@ const input = h("input", {
 });
 const askBtn = h("button", { class: "oaw-btn primary small", type: "submit", text: "Ask" });
 const composer = h("form", { class: "oawx-composer" }, input, askBtn);
+const answerEl = h("div", { class: "oawx-answer", hidden: true });
+const modeBtn = h("button", {
+  class: "oaw-btn ghost small oawx-mode",
+  type: "button",
+  title: "Non-verbose: hide the execution stream and show only the answer",
+  "aria-pressed": "false",
+  onclick: () => {
+    simple = !simple;
+    try { localStorage.setItem(SIMPLE_KEY, simple ? "1" : "0"); } catch { /* private mode */ }
+    applyMode();
+  },
+});
+const closeBtn = h("button", {
+  class: "oaw-btn ghost small oawx-close",
+  type: "button",
+  text: "×",
+  title: "Hide panel",
+  "aria-label": "Hide panel",
+  onclick: () => toggle(false),
+});
 const foot = h("div", { class: "oawx-foot" },
   h("button", { class: "oaw-btn ghost small", type: "button", text: "Model settings", onclick: () => settings.open() }),
   h("button", { class: "oaw-btn ghost small", type: "button", text: "Manifest", onclick: () => inspector.open() }),
   h("span", { class: "oawx-meta", text: manifest.networks?.[0]?.name || "" }),
+  modeBtn,
+  closeBtn,
 );
-panel.append(panelHead, composer, stream.el, foot);
+panel.append(panelHead, composer, answerEl, stream.el, foot);
 
 const settings = createSettings({ runtime, onSaved: () => {} });
 const inspector = createInspector({
@@ -387,6 +432,7 @@ launcher.addEventListener("click", () => toggle(true));
 async function runDirect(prompt) {
   if (!bootOk) refuse("run");
   runtime.emit({ type: "run_start", prompt });
+  if (simple) setAnswer("…", "pending");
   try {
     const snapshot = pageSnapshot();
     const facts = await runtime.runAgent("page_analyst", { question: String(prompt || ""), snapshot }, { from: "user" });
@@ -397,9 +443,11 @@ async function runDirect(prompt) {
     );
     const summary = String(out.answer || "").split("\n")[0].slice(0, 140);
     runtime.emit({ type: "run_end", ok: true, summary });
+    if (simple) setAnswer(out.answer, "ok");
     return out;
   } catch (e) {
     runtime.emit({ type: "run_end", ok: false, error: `${e.code || "ERROR"}: ${e.message}` });
+    if (simple) setAnswer(`${e.code || "ERROR"}: ${e.message}`, "bad");
     throw e;
   }
 }
@@ -459,6 +507,7 @@ exposeGlobal({
 
 /* ---------------------------------------------------------------- boot */
 
+applyMode();
 await runtime.probeNano();
 if (!bootOk) {
   for (const f of bootFailures) {

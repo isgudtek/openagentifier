@@ -55,14 +55,21 @@
         <div class="card-head">
           <h2>LLM refinement <span class="tag">optional</span></h2>
           <label class="switch">
-            <input type="checkbox" id="useLlm">
-            <span>use Otari for this draft</span>
+            <input type="checkbox" id="useLlm" data-llm-use>
+            <span>auto-refine after analyze</span>
           </label>
         </div>
-        <p class="fine">Without a key you get a deterministic draft from site-type templates — fully offline. With a key, an Otari model rewrites agents, tools and instructions from the live profile. The key is kept in this browser's localStorage and sent only to api.otari.ai.</p>
+        <p class="fine">With no model you get a deterministic draft from site-type templates — fully offline. Pick a provider and the same config drives <strong>✨ Enhance with AI</strong> in Review: an Otari model or Gemini Nano rewrite agents, tools and instructions from the live profile. Otari keys stay in this browser (sent only to api.otari.ai); Nano runs entirely on-device.</p>
         <div class="row wrap">
-          <input id="otariKey" type="password" placeholder="Otari API key" autocomplete="off" spellcheck="false">
-          <select id="otariModel" aria-label="Model"></select>
+          <select id="llmProvider" data-llm-provider aria-label="Refinement provider">
+            <option value="otari">Mozilla Otari (BYOK)</option>
+            <option value="nano">Gemini Nano (local on-device)</option>
+          </select>
+          <span class="fine" id="nanoStatus" data-llm="nano" hidden></span>
+        </div>
+        <div class="row wrap" data-llm="otari">
+          <input id="otariKey" data-llm-key type="password" placeholder="Otari API key" autocomplete="off" spellcheck="false">
+          <select id="otariModel" data-llm-model aria-label="Model"></select>
         </div>
         <p class="fine" id="keyStatus"></p>
       </div>
@@ -118,10 +125,21 @@
           <span class="valid" id="validStatus">—</span>
           <span class="tool-strip" id="toolStrip"></span>
         </div>
-        <div class="row end">
+        <div class="row end wrap">
           <button class="btn ghost" id="backBtn">← Back</button>
           <button class="btn ghost" id="regenBtn">Regenerate draft</button>
-          <button class="btn" id="enhanceBtn" hidden>✨ Enhance with AI</button>
+          <span class="llm-inline" data-llm-group>
+            <select id="fLlmProvider" data-llm-provider aria-label="Refinement provider">
+              <option value="otari">Otari (BYOK)</option>
+              <option value="nano">Nano (local)</option>
+            </select>
+            <span class="llm-inline" data-llm="otari">
+              <input id="fOtariKey" data-llm-key type="password" placeholder="Otari key" autocomplete="off" spellcheck="false">
+              <select id="fOtariModel" data-llm-model aria-label="Model"></select>
+            </span>
+            <span class="fine" id="fNanoStatus" data-llm="nano" hidden></span>
+          </span>
+          <button class="btn" id="enhanceBtn">✨ Enhance with AI</button>
           <button class="btn primary" id="continueBtn">Continue →</button>
         </div>
         <p class="err" id="step2Err" hidden></p>
@@ -138,6 +156,9 @@
           <button class="btn small" id="copyBtn">Copy</button>
         </div>
         <p class="fine" id="installNote"></p>
+        <div class="row end" style="margin-top:16px;">
+          <button class="btn primary big" id="downloadBtn">⬇ Download overlay ZIP</button>
+        </div>
       </div>
 
       <div class="grid-2">
@@ -154,7 +175,6 @@
       <div class="row end actions">
         <button class="btn ghost" id="back2Btn">← Back to review</button>
         <button class="btn ghost" id="restartBtn">Start over</button>
-        <button class="btn primary big" id="downloadBtn">⬇ Download overlay ZIP</button>
       </div>
       <p class="err" id="step3Err" hidden></p>
     </section>

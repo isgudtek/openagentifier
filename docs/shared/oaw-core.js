@@ -226,7 +226,7 @@ async function createNanoSession({ system, signal, onProgress }) {
 }
 
 /** Gemini Nano through the real Chrome Prompt API. One session per call, destroyed afterwards. */
-class NanoProvider {
+export class NanoProvider {
   constructor({ onEvent }) {
     this.id = "nano"; this.label = "Gemini Nano (On-Device)"; this.short = "nano-local";
     this.onEvent = onEvent;

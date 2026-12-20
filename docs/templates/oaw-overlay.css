@@ -108,3 +108,56 @@
   #oaw-overlay { right: 8px; bottom: 8px; }
   #oaw-overlay .oawx-panel { width: calc(100vw - 16px); }
 }
+
+/*
+ * Dark OAW theme. oaw-ui.css ships light defaults (:root --oaw-*) for sites to override;
+ * the overlay owns its own look, so it sets the dark values here. Loaded after oaw-ui.css,
+ * so these win. A host site may still override them afterwards if it wants its own theme.
+ */
+:root {
+  --oaw-bg: #0b0d1c;
+  --oaw-panel: #151935;
+  --oaw-ink: #eef0ff;
+  --oaw-muted: #8b93c9;
+  --oaw-line: #2a3060;
+  --oaw-accent: #4353e8;
+  --oaw-accent-ink: #ffffff;
+  --oaw-good: #34d399;
+  --oaw-warn: #fbbf24;
+  --oaw-bad: #ff6b81;
+  --oaw-code: #0a0c1a;
+}
+
+/* Footer controls: explicit light text so no host stylesheet can darken them. */
+#oaw-overlay .oaw-btn { color: var(--oaw-ink); }
+#oaw-overlay .oawx-close,
+#oaw-overlay .oawx-mode { color: #eef0ff; }
+#oaw-overlay .oawx-close { font-size: 19px; line-height: 1; padding: 2px 10px; font-weight: 400; }
+#oaw-overlay .oawx-mode[aria-pressed="true"] {
+  color: #5eead4;
+  border-color: rgba(94, 234, 212, 0.55);
+}
+dialog.oaw-modal .oaw-x, .oaw-details .oaw-x { color: var(--oaw-ink); }
+
+/*
+ * Simple (non-verbose) mode: the stream is hidden and only the answer shows.
+ * Approvals and consent remain visible — they are modals, not stream lines.
+ */
+#oaw-overlay.simple .oawx-stream { display: none; }
+
+/* Answer card (visible in Simple mode once an answer exists). */
+.oawx-answer {
+  padding: 15px 20px;
+  font-size: 15px;
+  line-height: 1.55;
+  color: #eef0ff;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  border-top: 1px solid #262b52;
+  background: #141833;
+  max-height: 320px;
+  overflow: auto;
+}
+.oawx-answer[hidden] { display: none; }
+.oawx-answer[data-kind="bad"] { color: #ff6b81; }
+.oawx-answer[data-kind="pending"] { color: #8b93c9; font-style: italic; }

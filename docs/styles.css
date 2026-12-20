@@ -263,3 +263,30 @@ select { width: auto; min-width: 190px; }
   .row { flex-wrap: wrap; }
   .steps { flex-wrap: wrap; }
 }
+
+/* Analyze button spinner while the fetch/classify/draft runs. */
+.btn.loading { pointer-events: none; opacity: 0.9; }
+.btn.loading::before {
+  content: "";
+  width: 15px;
+  height: 15px;
+  border: 2.5px solid rgba(255, 255, 255, 0.3);
+  border-top-color: #ffffff;
+  border-radius: 50%;
+  animation: oa-spin 0.7s linear infinite;
+  flex-shrink: 0;
+}
+@keyframes oa-spin { to { transform: rotate(360deg); } }
+
+/* Compact LLM config inline with the Enhance button (step 2). */
+.llm-inline { display: inline-flex; align-items: center; gap: 8px; }
+.llm-inline input,
+.llm-inline select {
+  width: auto;
+  min-width: 0;
+  padding: 9px 11px;
+  font-size: 13px;
+}
+.llm-inline input { min-width: 160px; }
+.llm-inline select { min-width: 130px; }
+.llm-inline .fine { font-size: 12.5px; max-width: 260px; }
