@@ -91,6 +91,12 @@ node server.js verify https://your.site/oaw/
   | `form.submit` | write → approval | submit a form (same-origin only) |
   | `endpoint` | read/preview/write | call a same-origin API route (`handler.path`) |
 
+- **Bundle docs** — every ZIP ships two guides: `INSTALL.md` for the human installing the
+  overlay (upload path, script tag, CORS, verify), and `SKILL.md` for a coding agent with
+  repo/SSH access — a site-native **integration playbook** (inspect → propose a plan →
+  implement against the real codebase → test → deploy only when authorized → report with
+  rollback). The skill is instructions only; the browser overlay never executes it.
+
 ## Openagentifier as an open agentic site
 
 The app publishes its own artifacts (CORS `*`, endpoint rewritten to the URL you opened it
