@@ -237,7 +237,7 @@ const server = http.createServer(async (req, res) => {
       if (!baseOrigin) return sendJson(res, 400, { error: "origin is required (the site's public origin)" });
       if (!/^https?:\/\//.test(baseOrigin)) baseOrigin = `https://${baseOrigin}`;
       const endpoint = `${baseOrigin}${path}`;
-      const result = generateBundle({ manifest, network, endpoint, basePath: path, persist: true });
+      const result = await generateBundle({ manifest, network, endpoint, basePath: path, persist: true });
       sendJson(res, 200, {
         ok: result.checks.every((c) => c.ok),
         endpoint,

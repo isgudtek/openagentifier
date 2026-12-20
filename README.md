@@ -9,14 +9,36 @@ and a one-line install snippet.
 
 It is itself an open agentic site — see [Openagentifier as an open agentic site](#openagentifier-as-an-open-agentic-site).
 
-**Live:** https://isgudtek.github.io/openagentifier/ — landing page with its own agent panel,
-plus a [transformed demo site](https://isgudtek.github.io/openagentifier/demo/). The wizard's
-API routes need the local server; static hosting runs the panel and `site.describe` in Demo Mode.
+## Editions
 
-## Run
+| | **Static edition** | **Local edition** |
+| --- | --- | --- |
+| URL | https://isgudtek.github.io/openagentifier/ | http://127.0.0.1:62270 |
+| Runs | fully in your browser (no account, no backend) | `node server.js` (Node 18+, zero deps) |
+| Page fetch | direct, with a CORS-free reader fallback (`r.jina.ai`) | server-side, no CORS limits |
+| Bundle | zipped client-side → download | written to `out/` + ZIP download |
+| Extra | — | `/api/*` routes for other sites' RPC tools |
+
+The static edition **is the app** at the repo's Pages root (packaged by `node package-app.mjs`).
+A [transformed demo site](https://isgudtek.github.io/openagentifier/demo/) rides along at `./demo/`.
+
+## Run locally
 
 ```bash
-node server.js        # → http://127.0.0.1:62270
+git clone https://github.com/isgudtek/openagentifier.git
+cd openagentifier
+node server.js        # → http://127.0.0.1:62270   (Node 18+, zero dependencies)
+```
+
+No install step. The static edition needs no run at all: open
+https://isgudtek.github.io/openagentifier/ and use it. (Prefer a browser IDE? The repo
+also ships a `.devcontainer` that auto-starts the server on port 62270.)
+
+### Rebuild the Pages app after editing
+
+```bash
+node package-app.mjs   # refreshes docs/ (wizard at the root + lib/ + templates/ + shared/)
+git add docs && git commit -m "refresh Pages app" && git push
 ```
 
 Open http://127.0.0.1:62270 and follow **Analyze → Review → Generate**:
@@ -122,9 +144,10 @@ POST /api/verify   { url }                          → { ok, checks }
   lib/verify.mjs            validateManifest-based checks (bundle + live HTTP)
   templates/overlay.js      the drop-in runtime bootstrap (also served as /oaw-overlay.js)
   templates/oaw-overlay.css panel chrome
-  ui/                       the wizard (index.html, app.js, styles.css)
+  ui/                       the wizard source (index.html, app.js, styles.css)
   shared/                   vendored OAW runtime (oaw-core.js, oaw-ui.js, oaw-ui.css)
-  docs/                     GitHub Pages site: landing + transformed demo + self-manifest
+  package-app.mjs           copies ui/ lib/ templates/ shared/ → docs/ (Pages root app)
+  docs/                     GitHub Pages source: the wizard at root + demo/ + self-manifest
   out/<host>/               generated bundles (gitignored)
 ```
 

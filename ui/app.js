@@ -1,15 +1,24 @@
 /**
  * openagentifier wizard: Analyze → Review → Generate.
- * Drafts come from POST /api/draft (server-side ingest + classify + template draft);
- * optional refinement goes browser → Mozilla Otari (key stays in this browser).
+ *
+ * Two editions, detected at boot:
+ *  - server mode (local `node server.js`): POST /api/draft + /api/generate — server-side
+ *    fetch (no CORS limits), bundles written to out/.
+ *  - static mode (github.io): everything runs in the browser — page fetch direct with a
+ *    CORS-free reader fallback, bundle built and zipped client-side for download.
+ *
+ * LLM refinement always goes browser → Mozilla Otari (key stays in this browser).
  */
-import { buildLlmRequest, normalizeLlmDraft, defaultBasePath, SITE_TYPES } from "/lib/analyze.mjs";
-import { validateManifest, OTARI_MODELS, cleanApiKey } from "/shared/oaw-core.js";
+import { buildLlmRequest, normalizeLlmDraft, defaultBasePath, draftFromProfile } from "./lib/analyze.mjs";
+import { ingestClient } from "./lib/ingest.mjs";
+import { buildBundle } from "./lib/generate.mjs";
+import { validateManifest, OTARI_MODELS, cleanApiKey } from "./shared/oaw-core.js";
 
 const $ = (s) => document.querySelector(s);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const state = {
+  apiMode: null,
   profile: null,
   classification: null,
   manifest: null,
@@ -68,6 +77,62 @@ async function post(path, body) {
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.error || `${res.status} ${res.statusText}`);
   return data;
+}
+
+/** Server mode = POST /api/draft answers 400 JSON for a bad URL; static hosts answer 404/405. */
+async function detectApi() {
+  try {
+    const res = await fetch("/api/draft", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ url: "not-a-url" }),
+    });
+    if (res.status === 400) {
+      const j = await res.json().catch(() => null);
+      if (j && j.error) return true;
+    }
+  } catch { /* no server */ }
+  return false;
+}
+
+/** Static mode: ingest in the browser (direct fetch, reader fallback), then the same draft. */
+async function draftClient(url, basePathHint) {
+  const profile = await ingestClient(url);
+  const basePath = normalizeBase(basePathHint || defaultBasePath(profile.finalUrl || profile.url));
+  const origin = new URL(profile.finalUrl || profile.url).origin;
+  const endpoint = `${origin}${basePath}`;
+  const d = draftFromProfile(profile, { endpoint, basePath, trustedOrigins: [] });
+  return { profile, classification: d.classification, manifest: d.manifest, network: d.network, endpoint, basePath };
+}
+
+/** Static mode: build + zip the bundle in the browser from same-origin assets. */
+async function generateClient() {
+  const readAsset = (p) => fetch(new URL(`./${p}`, import.meta.url)).then((r) => {
+    if (!r.ok) throw new Error(`Could not load ${p} (${r.status}) — is the full app folder deployed?`);
+    return r.text();
+  });
+  const endpoint = `${state.origin}${state.basePath}`;
+  const r = await buildBundle({
+    manifest: state.manifest,
+    network: state.network,
+    endpoint,
+    basePath: state.basePath,
+    readAsset,
+  });
+  const files = Object.fromEntries(
+    Object.entries(r.files).map(([k, v]) => [k, new TextEncoder().encode(v).length]),
+  );
+  return {
+    ok: r.checks.every((c) => c.ok),
+    endpoint,
+    snippet: r.snippet,
+    checks: r.checks,
+    files,
+    zipName: r.zipName,
+    zip: r.zip,
+    outDir: null,
+    builtIn: "browser",
+  };
 }
 
 /* --------------------------------------------------------- form ↔ state */
@@ -179,10 +244,10 @@ async function analyze() {
   showErr("#logErr", "");
   showErr("#step2Err", "");
   try {
-    logLine(`GET ${url}`);
+    logLine(`GET ${url}${state.apiMode ? "" : " · static mode: direct fetch → reader fallback"}`);
     await sleep(180);
     const t0 = performance.now();
-    const data = await post("/api/draft", { url });
+    const data = state.apiMode ? await post("/api/draft", { url }) : await draftClient(url);
     const ms = Math.round(performance.now() - t0);
     state.profile = data.profile;
     state.classification = data.classification;
@@ -193,6 +258,10 @@ async function analyze() {
     state.origin = new URL(data.profile.finalUrl || data.profile.url).origin;
 
     logLine(`fetched ${fmtBytes(data.profile.page.bytes)} · ${data.profile.links.internalCount} internal links · ${data.profile.headings.length} headings · ${ms}ms`, "ok");
+    if (data.profile.via && data.profile.via !== "direct") {
+      await sleep(120);
+      logLine(`page read through ${data.profile.via} (browser CORS-free reader)`, "mut");
+    }
     await sleep(140);
     logLine(`classified as ${data.classification.label} — ${data.classification.reasons[0] || "heuristics"}`, "ok");
     await sleep(140);
@@ -372,7 +441,10 @@ $("#backBtn").addEventListener("click", () => showStep(1));
 $("#regenBtn").addEventListener("click", async () => {
   $("#regenBtn").disabled = true;
   try {
-    const data = await post("/api/draft", { url: state.profile.finalUrl || state.profile.url, basePath: state.basePath });
+    const url = state.profile.finalUrl || state.profile.url;
+    const data = state.apiMode
+      ? await post("/api/draft", { url, basePath: state.basePath })
+      : await draftClient(url, state.basePath);
     state.profile = data.profile;
     state.classification = data.classification;
     state.manifest = data.manifest;
@@ -407,12 +479,14 @@ async function generate() {
   placeholder.textContent = "Building bundle…";
   $("#checks").append(placeholder);
   try {
-    const data = await post("/api/generate", {
-      manifest: state.manifest,
-      network: state.network,
-      origin: state.origin,
-      basePath: state.basePath,
-    });
+    const data = state.apiMode
+      ? await post("/api/generate", {
+          manifest: state.manifest,
+          network: state.network,
+          origin: state.origin,
+          basePath: state.basePath,
+        })
+      : await generateClient();
     state.generated = data;
     renderGenerated(data);
   } catch (e) {
@@ -461,7 +535,9 @@ function renderGenerated(data) {
 
   $("#snippet").textContent = data.snippet;
   $("#installPath").textContent = state.basePath;
-  $("#installNote").textContent = `endpoint ${data.endpoint} · bundle also written to ${data.outDir || "(memory only)"} · verify with: node openagentifier/server.js verify ${data.endpoint}`;
+  $("#installNote").textContent = data.builtIn === "browser"
+    ? `endpoint ${data.endpoint} · built in your browser — download the ZIP · verify with: node server.js verify ${data.endpoint}`
+    : `endpoint ${data.endpoint} · bundle also written to ${data.outDir || "(memory only)"} · verify with: node server.js verify ${data.endpoint}`;
 
   const btn = $("#downloadBtn");
   btn.onclick = () => downloadZip(data);
@@ -470,7 +546,9 @@ function renderGenerated(data) {
 }
 
 function downloadZip(data) {
-  const bytes = Uint8Array.from(atob(data.zipBase64), (c) => c.charCodeAt(0));
+  const bytes = data.zip instanceof Uint8Array
+    ? data.zip
+    : Uint8Array.from(atob(data.zipBase64), (c) => c.charCodeAt(0));
   const blob = new Blob([bytes], { type: "application/zip" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
@@ -480,16 +558,6 @@ function downloadZip(data) {
   a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 }
-
-$("#copyBtn").addEventListener("click", async () => {
-  try {
-    await navigator.clipboard.writeText($("#snippet").textContent);
-    $("#copyBtn").textContent = "Copied ✓";
-    setTimeout(() => { $("#copyBtn").textContent = "Copy"; }, 1500);
-  } catch {
-    showErr("#step3Err", "Clipboard blocked — select the snippet and copy manually.");
-  }
-});
 
 $("#back2Btn").addEventListener("click", () => showStep(2));
 $("#restartBtn").addEventListener("click", () => {
@@ -502,5 +570,23 @@ $("#restartBtn").addEventListener("click", () => {
 
 /* ---------------------------------------------------------------- boot */
 
+const copyText = async (text, btn) => {
+  try {
+    await navigator.clipboard.writeText(text);
+    const old = btn.textContent;
+    btn.textContent = "Copied ✓";
+    setTimeout(() => { btn.textContent = old; }, 1500);
+  } catch {
+    btn.textContent = "Select + ⌘C";
+  }
+};
+$("#copyBtn").addEventListener("click", () => copyText($("#snippet").textContent, $("#copyBtn")));
+const copyLocal = $("#copyLocalBtn");
+if (copyLocal) copyLocal.addEventListener("click", () => copyText($("#localCmds").textContent, copyLocal));
+
 showStep(1);
 $("#url").focus();
+state.apiMode = await detectApi();
+$("#analyzeHint").textContent = state.apiMode
+  ? "Local server detected — pages are fetched server-side (no CORS limits) and bundles are written to out/."
+  : "Static edition — pages are fetched from your browser (direct, with a CORS-free reader fallback); the bundle is zipped client-side.";

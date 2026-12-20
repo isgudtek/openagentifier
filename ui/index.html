@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>openagentifier — turn any website into an open agentic site</title>
-  <meta name="description" content="Analyze a website, draft its agent manifest and portable agent network, and download a drop-in open-agentic overlay: runtime panel, BYOK models, cross-site RPC, human-approved writes.">
-  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/styles.css">
+  <meta name="description" content="Analyze a website, draft its agent manifest and portable agent network, and download a drop-in open-agentic overlay: runtime panel, BYOK models, cross-site RPC, human-approved writes. Runs in your browser, or locally with the full server.">
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
   <header class="top">
@@ -14,33 +14,23 @@
       <span class="mark" aria-hidden="true">◆</span>
       <span class="name">openagentifier</span>
       <span class="badge">MVP 0.2</span>
-      <a class="badge link" href="/agent-manifest.json" target="_blank" rel="noopener" title="This app is itself an open agentic site">manifest ↗</a>
+      <a class="badge link" href="./agent-manifest.json" target="_blank" rel="noopener" title="This app is itself an open agentic site">manifest ↗</a>
+      <a class="badge link" href="./demo/" target="_blank" rel="noopener">demo ↗</a>
+      <a class="badge link" href="https://github.com/isgudtek/openagentifier" target="_blank" rel="noopener">github ↗</a>
     </div>
-    <div class="top-meta">runs locally · zero dependencies · your key never leaves this browser</div>
+    <div class="top-meta">runs right here in your browser · or clone &amp; run locally · your key never leaves this browser</div>
   </header>
 
   <main>
     <section class="hero">
       <h1>Turn any website into an<br><em>open agentic site</em></h1>
       <p class="lead">
-        Paste a URL. openagentifier reads the site, drafts its <strong>agent manifest</strong> and portable
-        <strong>agent network</strong>, and ships a drop-in runtime — floating agent panel, BYOK models,
-        cross-site <code>postMessage</code> RPC, and human approval on every write.
+        Paste a URL. openagentifier reads the site, drafts a conforming
+        <strong>agent-manifest.json</strong> and portable <strong>agent network</strong>, and ships a
+        self-contained drop-in overlay — floating agent panel, BYOK models, cross-site
+        <code>postMessage</code> RPC, human approval on every write. Everything below runs
+        client-side; no account, no backend.
       </p>
-      <div class="hero-cards">
-        <div class="hcard">
-          <h3>1 · Analyze</h3>
-          <p>Live fetch + classification. Deterministic templates, or let an LLM refine the agents from the profile.</p>
-        </div>
-        <div class="hcard">
-          <h3>2 · Review</h3>
-          <p>Edit the manifest and network as JSON with live conformance checks against the real validator.</p>
-        </div>
-        <div class="hcard">
-          <h3>3 · Generate</h3>
-          <p>Self-contained bundle: runtime, panel UI, <code>.well-known</code> alias, install guide, ZIP.</p>
-        </div>
-      </div>
     </section>
 
     <ol class="steps" id="steps" aria-label="Progress">
@@ -58,7 +48,7 @@
           <button id="analyzeBtn" class="btn primary">Analyze site</button>
         </div>
         <div class="chips" id="examples" aria-label="Try an example"></div>
-        <p class="fine" id="analyzeHint">The server fetches the page (no CORS limits), parses structure, JSON-LD, forms and search signals.</p>
+        <p class="fine" id="analyzeHint">Detecting edition…</p>
       </div>
 
       <div class="card dim">
@@ -168,18 +158,35 @@
       </div>
       <p class="err" id="step3Err" hidden></p>
     </section>
+
+    <!-- ─────────────────── run locally (always visible) ─────────────────── -->
+    <div class="card" style="margin-top:4px;">
+      <div class="card-head">
+        <h2>Prefer a server? Download &amp; run locally</h2>
+        <button class="btn small" id="copyLocalBtn">Copy</button>
+      </div>
+      <div class="code-row">
+        <pre class="code" id="localCmds">git clone https://github.com/isgudtek/openagentifier.git
+cd openagentifier && node server.js   # → http://127.0.0.1:62270 · Node 18+, zero deps</pre>
+      </div>
+      <p class="fine">
+        The local edition adds server-side page fetches (no reader proxy, no rate limits) and writes
+        generated bundles to <code>out/</code>. Everything else — wizard, LLM refinement, conformance
+        checks — is the same code you are using right now.
+      </p>
+    </div>
   </main>
 
   <footer class="foot">
     <p>
       Follows the <a href="https://github.com/cognizant-ai-labs/agentic-web/blob/main/docs/worldwide_agentic_web_mvp_spec.md" target="_blank" rel="noopener">Minimum Viable Specification for a Worldwide Agentic Web</a>
-      and the Neuro SAN agent-network data model · runtime shared with
-      <a href="https://github.com/isgudtek/open-agentic-diorama-market" target="_blank" rel="noopener">Open Agentic Diorama Market</a>
+      and the Neuro SAN agent-network data model ·
+      <a href="https://github.com/isgudtek/openagentifier" target="_blank" rel="noopener">github.com/isgudtek/openagentifier</a>
     </p>
   </footer>
 
-  <script type="module" src="/app.js"></script>
-  <!-- This app is its own open agentic site: same drop-in overlay it generates for others. -->
-  <script type="module" src="/oaw-overlay.js"></script>
+  <script type="module" src="./app.js"></script>
+  <!-- This app is its own open agentic site: the same drop-in overlay it generates for others. -->
+  <script type="module" src="./oaw-overlay.js"></script>
 </body>
 </html>
