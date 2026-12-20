@@ -130,6 +130,16 @@
 
     <!-- ─────────────────────────── step 3 ─────────────────────────── -->
     <section class="step" id="step3" hidden>
+      <div class="card">
+        <div class="card-head"><h2>Install — one script tag</h2></div>
+        <p class="fine">Upload the bundle to <code id="installPath">/oaw/</code>, then paste this before <code>&lt;/body&gt;</code>:</p>
+        <div class="code-row">
+          <pre class="code" id="snippet"></pre>
+          <button class="btn small" id="copyBtn">Copy</button>
+        </div>
+        <p class="fine" id="installNote"></p>
+      </div>
+
       <div class="grid-2">
         <div class="card">
           <div class="card-head"><h2>Conformance</h2><span class="score" id="score">—</span></div>
@@ -139,16 +149,6 @@
           <div class="card-head"><h2>Bundle</h2><span class="fine" id="bundleSize"></span></div>
           <ul class="files" id="files"></ul>
         </div>
-      </div>
-
-      <div class="card">
-        <div class="card-head"><h2>Install — one script tag</h2></div>
-        <p class="fine">Upload the bundle to <code id="installPath">/oaw/</code>, then paste this before <code>&lt;/body&gt;</code>:</p>
-        <div class="code-row">
-          <pre class="code" id="snippet"></pre>
-          <button class="btn small" id="copyBtn">Copy</button>
-        </div>
-        <p class="fine" id="installNote"></p>
       </div>
 
       <div class="row end actions">
