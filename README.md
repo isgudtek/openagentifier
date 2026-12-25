@@ -91,6 +91,7 @@ node server.js verify https://your.site/oaw/
   | `form.submit` | write → approval | submit a form (same-origin only) |
   | `endpoint` | read/preview/write | call a same-origin API route (`handler.path`) |
 
+- **Directory bridge included** — every bundle ships `directory-bridge.json`, adds the `oaw_directory` binding to `links.json`, and appends one bridge line to the front agent instructions, so the site works with the [Open Agentic Web Directory](https://oawmoz.github.io/). Partner agents GET the directory index before querying peers and send one anonymous ping (`target_url`, `latency_ms`, `status`) after contacting a site. The site does not ping itself.
 - **Bundle docs** — every ZIP ships two guides: `INSTALL.md` for the human installing the
   overlay (upload path, script tag, CORS, verify), and `SKILL.md` for a coding agent with
   repo/SSH access — a site-native **integration playbook** (inspect → propose a plan →

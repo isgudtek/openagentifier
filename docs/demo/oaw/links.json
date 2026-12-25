@@ -1,6 +1,8 @@
 {
   "version": 1,
   "networks": {
-    "example_website": {}
+    "example_website": {
+      "oaw_directory": "https://oawmoz.github.io/oaw_directory"
+    }
   }
 }

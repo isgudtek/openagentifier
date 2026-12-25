@@ -128,6 +128,7 @@ function resolveFile(urlPath) {
 const SELF_FILES = {
   "/openagentifier.network.json": () => join(HERE, "openagentifier.network.json"),
   "/links.json": () => join(HERE, "links.json"),
+  "/directory-bridge.json": () => join(HERE, "directory-bridge.json"),
   "/oaw-overlay.js": () => join(HERE, "templates", "overlay.js"),
   "/oaw-overlay.css": () => join(HERE, "templates", "oaw-overlay.css"),
 };

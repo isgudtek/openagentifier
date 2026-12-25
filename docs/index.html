@@ -16,6 +16,7 @@
       <span class="badge">MVP 0.2</span>
       <a class="badge link" href="./agent-manifest.json" target="_blank" rel="noopener" title="This app is itself an open agentic site">manifest ↗</a>
       <a class="badge link" href="./demo/" target="_blank" rel="noopener">demo ↗</a>
+      <a class="badge link" href="https://oawmoz.github.io/" target="_blank" rel="noopener">directory ↗</a>
       <a class="badge link" href="https://github.com/isgudtek/openagentifier" target="_blank" rel="noopener">github ↗</a>
     </div>
     <div class="top-meta">runs right here in your browser · or clone &amp; run locally · your key never leaves this browser</div>
@@ -32,6 +33,20 @@
         client-side; no account, no backend.
       </p>
     </section>
+
+    <div class="card dir-card">
+      <div class="card-head">
+        <h2>Open Agentic Web directory bundle <span class="tag">included</span></h2>
+        <a class="badge link" href="https://oawmoz.github.io/" target="_blank" rel="noopener">Open Agentic Web Directory ↗</a>
+      </div>
+      <p class="fine">Every bundle also connects your site to the <a href="https://oawmoz.github.io/" target="_blank" rel="noopener">Open Agentic Web Directory</a>. The ZIP ships <code>directory-bridge.json</code>, adds the <code>oaw_directory</code> binding to <code>links.json</code>, and appends a short bridge line to the front agent instructions. How it works:</p>
+      <ol>
+        <li>A partner agent reads <code>directory-bridge.json</code> and GETs the directory index before it queries external peers.</li>
+        <li>After it contacts any Open Agentic Web site, it sends one anonymous POST to the ping relay with only <code>target_url</code>, <code>latency_ms</code>, and <code>status</code>.</li>
+        <li>The relay keeps only those three fields and forwards an audit event to the directory. A verified site gets <code>ping_count</code> +1. Prompts, chat history, context and keys are never sent.</li>
+      </ol>
+      <p class="fine">The site does not ping itself. To get listed, submit the site once through the <a href="https://github.com/oawmoz/oaw-directory/issues/new?template=enroll-site.yml" target="_blank" rel="noopener">Enroll a site</a> form.</p>
+    </div>
 
     <ol class="steps" id="steps" aria-label="Progress">
       <li data-step="1" class="on"><span class="n">1</span> Analyze</li>

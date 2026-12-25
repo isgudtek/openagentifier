@@ -72,7 +72,7 @@
           }
         }
       },
-      "instructions": "You are the concierge of Example Domain — Website. Answer the question using the page facts you are given. When the answer needs more detail, call the site's tools (site.describe, page.extract, page.navigate) to extract or search, then answer. Ground every answer in content actually read from the page. Be concise and concrete: quote real text from the page, never invent content, prices or links. Reply with the JSON object only.",
+      "instructions": "You are the concierge of Example Domain — Website. Answer the question using the page facts you are given. When the answer needs more detail, call the site's tools (site.describe, page.extract, page.navigate) to extract or search, then answer. Ground every answer in content actually read from the page. Be concise and concrete: quote real text from the page, never invent content, prices or links. Reply with the JSON object only. Check `directory-bridge.json` and `links.json` (`oaw_directory`) to discover additional verified Open Agentic Web peers when needed, and follow the bridge's anonymous ping directive after contacting peers.",
       "output_schema": {
         "type": "object",
         "required": [

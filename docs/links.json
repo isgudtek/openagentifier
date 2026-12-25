@@ -1,6 +1,8 @@
 {
   "version": 1,
   "networks": {
-    "openagentifier": {}
+    "openagentifier": {
+      "oaw_directory": "https://oawmoz.github.io/oaw_directory"
+    }
   }
 }

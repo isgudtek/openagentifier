@@ -13,17 +13,41 @@
     }
   ],
   "default_network": "openagentifier",
-  "capabilities": ["site.describe", "site.analyze", "site.transform", "site.verify"],
+  "capabilities": [
+    "site.describe",
+    "site.analyze",
+    "site.transform",
+    "site.verify"
+  ],
   "catalog": {
     "site_type": "tool",
     "kind": "website-transformer",
     "profile_version": "0.2",
-    "handler_kinds": ["site.describe", "page.extract", "page.search", "page.navigate", "form.fill", "form.submit", "endpoint"],
-    "api_routes": ["/api/fetch", "/api/draft", "/api/generate", "/api/verify"]
+    "handler_kinds": [
+      "site.describe",
+      "page.extract",
+      "page.search",
+      "page.navigate",
+      "form.fill",
+      "form.submit",
+      "endpoint"
+    ],
+    "api_routes": [
+      "/api/fetch",
+      "/api/draft",
+      "/api/generate",
+      "/api/verify"
+    ]
   },
   "agents": [
-    { "name": "page_analyst", "role": "Reads the live wizard page and extracts facts relevant to the question" },
-    { "name": "site_concierge", "role": "Front agent: answers how-to questions, analyzes URLs and drives the transformer tools" }
+    {
+      "name": "page_analyst",
+      "role": "Reads the live wizard page and extracts facts relevant to the question"
+    },
+    {
+      "name": "site_concierge",
+      "role": "Front agent: answers how-to questions, analyzes URLs and drives the transformer tools"
+    }
   ],
   "tools": [
     {
@@ -32,8 +56,13 @@
       "requires_approval": false,
       "rpc_callable": true,
       "description": "Describe this site: identity, capabilities, tool catalog and API routes.",
-      "input_schema": { "type": "object", "properties": {} },
-      "handler": { "kind": "site.describe" }
+      "input_schema": {
+        "type": "object",
+        "properties": {}
+      },
+      "handler": {
+        "kind": "site.describe"
+      }
     },
     {
       "name": "analyze_site",
@@ -43,13 +72,25 @@
       "description": "Fetch any URL, classify the site type, and return the live profile plus a ready-to-edit overlay draft (manifest + network). Read-only: nothing is written.",
       "input_schema": {
         "type": "object",
-        "required": ["url"],
+        "required": [
+          "url"
+        ],
         "properties": {
-          "url": { "type": "string", "description": "Absolute http(s) URL of the site to analyze." },
-          "basePath": { "type": "string", "description": "Upload path for the future overlay; defaults from the URL." }
+          "url": {
+            "type": "string",
+            "description": "Absolute http(s) URL of the site to analyze."
+          },
+          "basePath": {
+            "type": "string",
+            "description": "Upload path for the future overlay; defaults from the URL."
+          }
         }
       },
-      "handler": { "kind": "endpoint", "path": "/api/draft", "method": "POST" }
+      "handler": {
+        "kind": "endpoint",
+        "path": "/api/draft",
+        "method": "POST"
+      }
     },
     {
       "name": "generate_overlay",
@@ -59,15 +100,35 @@
       "description": "Build the self-contained overlay bundle for a target site from a manifest + network draft: validates conformance, writes the bundle to disk and returns checks, snippet and a ZIP. Every call pauses for approval showing the exact payload.",
       "input_schema": {
         "type": "object",
-        "required": ["origin", "manifest", "network"],
+        "required": [
+          "origin",
+          "manifest",
+          "network"
+        ],
         "properties": {
-          "origin": { "type": "string", "description": "Public origin of the target site, e.g. https://example.com" },
-          "basePath": { "type": "string", "description": "Upload path on the target site; default /oaw/" },
-          "manifest": { "type": "object", "description": "Draft agent-manifest.json" },
-          "network": { "type": "object", "description": "Draft network definition" }
+          "origin": {
+            "type": "string",
+            "description": "Public origin of the target site, e.g. https://example.com"
+          },
+          "basePath": {
+            "type": "string",
+            "description": "Upload path on the target site; default /oaw/"
+          },
+          "manifest": {
+            "type": "object",
+            "description": "Draft agent-manifest.json"
+          },
+          "network": {
+            "type": "object",
+            "description": "Draft network definition"
+          }
         }
       },
-      "handler": { "kind": "endpoint", "path": "/api/generate", "method": "POST" }
+      "handler": {
+        "kind": "endpoint",
+        "path": "/api/generate",
+        "method": "POST"
+      }
     },
     {
       "name": "verify_site",
@@ -77,12 +138,21 @@
       "description": "Run conformance checks against a deployed overlay: manifest, .well-known alias, network definition, CORS, snippet and shared runtime.",
       "input_schema": {
         "type": "object",
-        "required": ["url"],
+        "required": [
+          "url"
+        ],
         "properties": {
-          "url": { "type": "string", "description": "Base URL of the deployed overlay, e.g. https://example.com/oaw/" }
+          "url": {
+            "type": "string",
+            "description": "Base URL of the deployed overlay, e.g. https://example.com/oaw/"
+          }
         }
       },
-      "handler": { "kind": "endpoint", "path": "/api/verify", "method": "POST" }
+      "handler": {
+        "kind": "endpoint",
+        "path": "/api/verify",
+        "method": "POST"
+      }
     }
   ],
   "rpc": {
@@ -90,7 +160,13 @@
     "request": "OAW_RPC_REQUEST",
     "response": "OAW_RPC_RESPONSE",
     "event": "OAW_RPC_EVENT",
-    "methods": ["ping", "manifest", "getState", "run", "callTool"],
+    "methods": [
+      "ping",
+      "manifest",
+      "getState",
+      "run",
+      "callTool"
+    ],
     "trusted_origins": [],
     "consent": "Origins not listed in trusted_origins are asked for once. Every write tool still pauses for approval on this site."
   },
@@ -101,12 +177,32 @@
   },
   "llm": {
     "providers": [
-      { "id": "otari", "label": "Mozilla Otari Gateway (BYOK)", "base_url": "https://api.otari.ai/api/v1", "eu_base_url": "https://eu.api.otari.ai/api/v1", "model_format": "provider:model" },
-      { "id": "nano", "label": "Gemini Nano (Chrome Prompt API)", "fallback": "Gemini Nano (Local Sim), labeled simulated" },
-      { "id": "hybrid", "label": "Hybrid Auto: Nano local, Otari cloud fallback" },
-      { "id": "demo", "label": "Demo Mode (deterministic, no key)" }
+      {
+        "id": "otari",
+        "label": "Mozilla Otari Gateway (BYOK)",
+        "base_url": "https://api.otari.ai/api/v1",
+        "eu_base_url": "https://eu.api.otari.ai/api/v1",
+        "model_format": "provider:model"
+      },
+      {
+        "id": "nano",
+        "label": "Gemini Nano (Chrome Prompt API)",
+        "fallback": "Gemini Nano (Local Sim), labeled simulated"
+      },
+      {
+        "id": "hybrid",
+        "label": "Hybrid Auto: Nano local, Otari cloud fallback"
+      },
+      {
+        "id": "demo",
+        "label": "Demo Mode (deterministic, no key)"
+      }
     ],
     "note": "Visitors choose the provider. Keys stay in the visitor's browser on this origin."
   },
-  "peer_policy": { "mode": "open", "inbound": "postMessage RPC with origin checks", "outbound": "none" }
+  "peer_policy": {
+    "mode": "open",
+    "inbound": "postMessage RPC with origin checks",
+    "outbound": "consent per origin before the first contact; directory bridge (GET index.json, anonymous peer pings after contact)"
+  }
 }

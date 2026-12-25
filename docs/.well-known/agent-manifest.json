@@ -203,6 +203,6 @@
   "peer_policy": {
     "mode": "open",
     "inbound": "postMessage RPC with origin checks",
-    "outbound": "none"
+    "outbound": "consent per origin before the first contact; directory bridge (GET index.json, anonymous peer pings after contact)"
   }
 }

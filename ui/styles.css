@@ -81,6 +81,14 @@ main { max-width: 1060px; margin: 0 auto; padding: 40px 24px 80px; }
 .hcard h3 { margin: 0 0 6px; font-size: 14px; letter-spacing: .04em; text-transform: uppercase; color: var(--mint); }
 .hcard p { margin: 0; font-size: 13.5px; color: var(--mut); }
 
+/* ─────────────────── directory bundle card ─────────────────── */
+.dir-card { margin-top: 24px; border-color: rgba(94,234,212,.35); }
+.dir-card .card-head { margin-bottom: 4px; }
+.dir-card a { color: var(--mint); }
+.dir-card code { font-family: var(--mono); font-size: 12.5px; }
+.dir-card ol { margin: 8px 0 0; padding-left: 20px; font-size: 13px; color: var(--mut); }
+.dir-card li { margin: 4px 0; }
+
 /* ───────────────────────── steps ───────────────────────── */
 
 .steps {
